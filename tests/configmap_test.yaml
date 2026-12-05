@@ -1,0 +1,35 @@
+suite: configuration.yaml
+templates:
+  - templates/configmap.yaml
+tests:
+  - it: uses SQLite and no metrics by default
+    asserts:
+      - notMatchRegex:
+          path: data["configuration.yaml"]
+          pattern: "recorder:"
+      - notMatchRegex:
+          path: data["configuration.yaml"]
+          pattern: "prometheus:"
+  - it: points the recorder at the environment variable with an existing secret
+    set:
+      database.existingSecret: ha-db
+    asserts:
+      - matchRegex:
+          path: data["configuration.yaml"]
+          pattern: "recorder:\n  db_url: !env_var RECORDER_DB_URL"
+  - it: exposes Prometheus metrics without a token when enabled
+    set:
+      metrics.enabled: true
+    asserts:
+      - matchRegex:
+          path: data["configuration.yaml"]
+          pattern: "prometheus:\n  requires_auth: false"
+  - it: appends extraConfig verbatim, keeping YAML tags
+    set:
+      extraConfig: |
+        logger:
+          default: !secret level
+    asserts:
+      - matchRegex:
+          path: data["configuration.yaml"]
+          pattern: "scene: !include scenes.yaml\n\nlogger:\n  default: !secret level\n$"

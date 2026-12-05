@@ -1,0 +1,18 @@
+suite: persistence
+templates:
+  - templates/pvc.yaml
+tests:
+  - it: requests 5Gi from the default storage class
+    asserts:
+      - equal:
+          path: spec.resources.requests.storage
+          value: 5Gi
+      - notExists:
+          path: spec.storageClassName
+  - it: uses the storage class when set
+    set:
+      persistence.storageClass: fast
+    asserts:
+      - equal:
+          path: spec.storageClassName
+          value: fast

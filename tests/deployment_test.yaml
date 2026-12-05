@@ -1,0 +1,79 @@
+suite: deployment
+templates:
+  - templates/deployment.yaml
+  - templates/configmap.yaml
+tests:
+  - it: defaults the image tag to the appVersion
+    template: templates/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/home-assistant/home-assistant:2026.12.0
+      - equal:
+          path: spec.template.spec.initContainers[0].image
+          value: ghcr.io/home-assistant/home-assistant:2026.12.0
+  - it: uses the image tag when set
+    template: templates/deployment.yaml
+    set:
+      image.tag: "2026.11.0"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/home-assistant/home-assistant:2026.11.0
+  - it: sets no database variable for SQLite
+    template: templates/deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: RECORDER_DB_URL
+          any: true
+  - it: reads the database URL from the secret
+    template: templates/deployment.yaml
+    set:
+      database.existingSecret: ha-db
+      database.secretKey: url
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: RECORDER_DB_URL
+            valueFrom:
+              secretKeyRef:
+                name: ha-db
+                key: url
+  - it: keeps backups in the config volume by default
+    template: templates/deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: backups
+            mountPath: /config/backups
+  - it: mounts the backups volume at /config/backups
+    template: templates/deployment.yaml
+    set:
+      backups.volume:
+        nfs:
+          server: nas
+          path: /backups
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: backups
+            mountPath: /config/backups
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: backups
+            nfs:
+              server: nas
+              path: /backups
+  - it: restarts the pod when the configuration changes
+    template: templates/deployment.yaml
+    set:
+      extraConfig: "a: 1"
+    asserts:
+      - isNotNull:
+          path: spec.template.metadata.annotations["checksum/config"]
