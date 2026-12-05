@@ -1,0 +1,32 @@
+image:
+  repository: ghcr.io/home-assistant/home-assistant
+  # Defaults to the chart's appVersion.
+  tag: ""
+
+database:
+  # Name of a Secret holding a PostgreSQL URL. Empty keeps SQLite in /config.
+  existingSecret: ""
+  secretKey: uri
+
+# Appended to configuration.yaml verbatim.
+extraConfig: ""
+
+metrics:
+  enabled: false
+
+persistence:
+  size: 5Gi
+  storageClass: ""
+
+# Any Kubernetes volume source, mounted at /config/backups.
+backups:
+  volume: {}
+
+podAnnotations: {}
+nodeSelector: {}
+resources: {}
+
+httpRoute:
+  enabled: false
+  parentRefs: []
+  hostnames: []

@@ -1,34 +1,57 @@
-# App Name Helm Chart
+# Home Assistant Helm Chart
 
-![Downloads](https://img.shields.io/github/downloads/tonylea/helm-chart-app-name/total)
+![Downloads](https://img.shields.io/github/downloads/tonylea/helm-chart-home-assistant/total)
 
-[One line: what the chart deploys, linked to the project, and the image it uses, linked to the image's source, with why that image (its official image, or the one the project's docs recommend).]
-
-[What makes the chart opinionated, and how it runs: replicas, the update strategy and why, and where App Name keeps its data.]
+Deploys [Home Assistant](https://www.home-assistant.io) from its [official container image](https://github.com/home-assistant/core/pkgs/container/home-assistant).
 
 ## Values
 
-[A table of every value in `values.yaml` and its default. A value with no default says what it needs, such as "none; required" or "none; the chart creates a claim".]
-
-| Value | Default |
-| --- | --- |
-
-## Fixed settings
-
-[The settings the chart sets for App Name that can't be changed in its web UI, each with why. Leave this section out if there are none.]
-
-## Requirements
-
-[What has to exist before an install: databases, Secrets and their keys, storage classes, and the Gateway API's `HTTPRoute` CRD when `httpRoute.enabled` is set.]
+| Value | Default | Notes |
+| --- | --- | --- |
+| `image.repository` | `ghcr.io/home-assistant/home-assistant` | |
+| `image.tag` | the chart's `appVersion` | |
+| `database.existingSecret` | none | Secret holding a PostgreSQL URL; without it, SQLite |
+| `database.secretKey` | `uri` | |
+| `extraConfig` | none | Added to `configuration.yaml`, which is overwritten on every start |
+| `metrics.enabled` | `false` | The metrics endpoint needs no login |
+| `persistence.size` | `5Gi` | |
+| `persistence.storageClass` | the cluster's default | |
+| `backups.volume` | none | Any Kubernetes volume source; without it, backups stay in `/config` |
+| `podAnnotations` | none | |
+| `nodeSelector` | none | |
+| `resources` | none | |
+| `httpRoute.enabled` | `false` | |
+| `httpRoute.parentRefs` | none | |
+| `httpRoute.hostnames` | none | |
 
 ## Usage
 
 ```sh
-helm repo add app-name https://tonylea.github.io/helm-chart-app-name
-helm install app-name app-name/app-name --values my-values.yaml
+helm repo add home-assistant https://tonylea.github.io/helm-chart-home-assistant
+helm install home-assistant home-assistant/home-assistant --values my-values.yaml
 ```
 
-[An example `my-values.yaml` that sets the required values.]
+An example `my-values.yaml`:
+
+```yaml
+database:
+  existingSecret: home-assistant-db
+backups:
+  volume:
+    nfs:
+      server: nas.example.com
+      path: /exports/home-assistant-backups
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: gateway
+      namespace: gateway-system
+  hostnames:
+    - home-assistant.example.com
+```
+
+The `httpRoute` address only works once Home Assistant trusts the proxy.
+Do the first setup through `kubectl port-forward service/home-assistant 8123:8123`, and add the proxy under Settings > System > Network.
 
 ## Development
 
@@ -36,7 +59,7 @@ Pull requests run:
 
 - `helm lint --strict`, and the rendered chart checked by kubeconform against Kubernetes 1.37.
 - helm-unittest's tests in `tests/`.
-- [An install with chart-testing in a kind cluster, and what it installs against from `ci/kind`, if anything.]
+- An install with chart-testing in a kind cluster, using the chart's default values.
 
 Commits follow Conventional Commits.
 Releases are versioned and tagged automatically from `main`, and published to the Helm repository on this repo's GitHub Pages.

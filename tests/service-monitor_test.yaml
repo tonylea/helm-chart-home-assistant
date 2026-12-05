@@ -1,0 +1,19 @@
+suite: ServiceMonitor
+templates:
+  - templates/service-monitor.yaml
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: scrapes the metrics endpoint when enabled
+    set:
+      metrics.enabled: true
+    asserts:
+      - isKind:
+          of: ServiceMonitor
+      - equal:
+          path: spec.endpoints[0]
+          value:
+            port: http
+            path: /api/prometheus
